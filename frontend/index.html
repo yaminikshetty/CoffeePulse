@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoffeePulse AI — Real Coffee Market Intelligence & Price Prediction</title>
+  <meta name="description" content="Professional AI-powered coffee market intelligence: real-time Arabica & Robusta prices, GBM/ARIMA ensemble forecasts, supply-demand analysis, weather crop stress, and trading signals." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body>
+
+<!-- ══ HEADER ═══════════════════════════════════════════════════════════════ -->
+<header class="header" id="header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-icon">☕</span>
+      <div class="brand-text">
+        <span class="brand-name">CoffeePulse <em>AI</em></span>
+        <span class="brand-sub">Market Intelligence Platform</span>
+      </div>
+    </div>
+    <nav class="nav" id="main-nav">
+      <a href="#overview"      class="nav-link active" data-section="overview">Overview</a>
+      <a href="#forecast"      class="nav-link" data-section="forecast">Forecast</a>
+      <a href="#fundamentals"  class="nav-link" data-section="fundamentals">Fundamentals</a>
+      <a href="#indicators"    class="nav-link" data-section="indicators">Technicals</a>
+      <a href="#weather"       class="nav-link" data-section="weather">Weather</a>
+      <a href="#sentiment"     class="nav-link" data-section="sentiment">Sentiment</a>
+      <a href="#recommendation" class="nav-link" data-section="recommendation">Signal</a>
+    </nav>
+    <div class="header-actions">
+      <div class="db-badge" title="Data persisted in SQLite">
+        <span class="db-dot"></span>SQLite DB
+      </div>
+      <div class="refresh-badge" id="refresh-badge">
+        <span class="pulse-dot"></span>
+        <span id="last-updated-text">Loading…</span>
+      </div>
+      <button class="btn-refresh" id="btn-refresh" title="Force refresh all data">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ══ TICKER BAR ═══════════════════════════════════════════════════════════ -->
+<div class="ticker-wrap">
+  <div class="ticker-rail" id="ticker-rail">
+    <span class="tick-item" id="tick-arabica">☕ Arabica KC=F: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-robusta">🫘 Robusta RC=F: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-spread">A-R Spread: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-inr">USD/INR: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-brl">USD/BRL: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-usd">DXY: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-crude">Crude: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-sentiment">Sentiment: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-signal">Signal: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-rsi">RSI-14: <strong>–</strong></span>
+    <span class="tick-sep">|</span>
+    <span class="tick-item" id="tick-supply">Supply Balance: <strong>–</strong></span>
+  </div>
+</div>
+
+<main class="main">
+
+  <!-- ══ OVERVIEW ══════════════════════════════════════════════════════════ -->
+  <section class="section" id="overview">
+    <div class="section-header">
+      <h1 class="section-title">Market Overview</h1>
+      <span class="section-subtitle">Live Arabica Coffee Futures · ICE Exchange · KC=F</span>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card kpi-price" id="kpi-price">
+        <div class="kpi-label">Arabica Price</div>
+        <div class="kpi-value" id="kv-price">—</div>
+        <div class="kpi-unit">USD / lb</div>
+        <div class="kpi-change" id="kv-change">—</div>
+      </div>
+      <div class="kpi-card" id="kpi-52w">
+        <div class="kpi-label">52-Week Range</div>
+        <div class="kpi-value" id="kv-52w-high">—</div>
+        <div class="kpi-unit">High / <span id="kv-52w-low">—</span> Low</div>
+        <div class="kpi-sub" id="kv-52w-bar-wrap">
+          <div class="range-bar"><div class="range-fill" id="kv-52w-fill"></div></div>
+        </div>
+      </div>
+      <div class="kpi-card" id="kpi-inr">
+        <div class="kpi-label">Price (INR/kg)</div>
+        <div class="kpi-value" id="kv-inr">—</div>
+        <div class="kpi-unit">INR / kg</div>
+        <div class="kpi-sub" id="kv-rate-inr">Rate: —</div>
+      </div>
+      <div class="kpi-card" id="kpi-rsi">
+        <div class="kpi-label">RSI-14</div>
+        <div class="kpi-value" id="kv-rsi">—</div>
+        <div class="kpi-unit">Momentum</div>
+        <div class="kpi-sub" id="kv-rsi-label">—</div>
+      </div>
+      <div class="kpi-card" id="kpi-macd">
+        <div class="kpi-label">MACD</div>
+        <div class="kpi-value" id="kv-macd">—</div>
+        <div class="kpi-unit">MACD / Signal</div>
+        <div class="kpi-sub" id="kv-macd-hist">—</div>
+      </div>
+      <div class="kpi-card kpi-signal" id="kpi-signal">
+        <div class="kpi-label">Technical Signal</div>
+        <div class="kpi-value signal-badge" id="kv-signal">—</div>
+        <div class="kpi-unit">Composite</div>
+        <div class="kpi-sub" id="kv-signal-sub">MA + RSI + MACD</div>
+      </div>
+    </div>
+
+    <!-- Price Chart -->
+    <div class="chart-card" id="price-chart-card">
+      <div class="chart-header">
+        <h2 class="chart-title">Arabica Price History & Technical Overlay</h2>
+        <div class="chart-controls">
+          <button class="period-btn active" data-period="1m">1M</button>
+          <button class="period-btn" data-period="3m">3M</button>
+          <button class="period-btn" data-period="6m">6M</button>
+          <button class="period-btn" data-period="1y">1Y</button>
+          <button class="period-btn" data-period="2y">2Y</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="price-chart"></canvas>
+      </div>
+      <div class="chart-legend">
+        <span class="legend-dot" style="background:#f97316"></span> Arabica Close
+        <span class="legend-dot" style="background:#38bdf8"></span> MA-7
+        <span class="legend-dot" style="background:#a78bfa"></span> MA-30
+        <span class="legend-dot" style="background:#fbbf24"></span> MA-200
+        <span class="legend-dot" style="background:rgba(99,102,241,0.4)"></span> Bollinger Bands
+      </div>
+    </div>
+
+    <!-- Arabica vs Robusta Comparison -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <h2 class="chart-title">Arabica vs Robusta — Price Spread</h2>
+        <span class="chart-sub">The A-R spread is a key market indicator tracked by all major platforms</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="spread-chart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ FORECAST ══════════════════════════════════════════════════════════ -->
+  <section class="section" id="forecast">
+    <div class="section-header">
+      <h2 class="section-title">AI Price Forecast</h2>
+      <span class="section-subtitle">Ensemble: ARIMA(2,1,2) + Fourier Seasonality + Gradient Boosting · Walk-forward validated</span>
+    </div>
+
+    <!-- Model Comparison Panel -->
+    <div class="model-comparison-banner">
+      <div class="mcb-item">
+        <div class="mcb-label">🏆 Vesper (Pro)</div>
+        <div class="mcb-val">4000+ price series, AI copilot, real-time</div>
+      </div>
+      <div class="mcb-item">
+        <div class="mcb-label">📈 TradingEconomics</div>
+        <div class="mcb-val">Global macro model + analyst consensus</div>
+      </div>
+      <div class="mcb-item mcb-highlight">
+        <div class="mcb-label">☕ CoffeePulse AI</div>
+        <div class="mcb-val" id="mcb-our-method">GBM + ARIMA + Fourier · MAPE: —</div>
+      </div>
+      <div class="mcb-item">
+        <div class="mcb-label">📊 ICO / USDA</div>
+        <div class="mcb-val">Official supply-demand, no price forecast</div>
+      </div>
+    </div>
+
+    <div class="forecast-meta-grid" id="forecast-meta-grid">
+      <div class="fmeta-card">
+        <div class="fmeta-label">7-Day Target</div>
+        <div class="fmeta-val" id="fm-7d">—</div>
+        <div class="fmeta-chg" id="fm-7d-chg">—</div>
+      </div>
+      <div class="fmeta-card">
+        <div class="fmeta-label">30-Day Target</div>
+        <div class="fmeta-val" id="fm-30d">—</div>
+        <div class="fmeta-chg" id="fm-30d-chg">—</div>
+      </div>
+      <div class="fmeta-card">
+        <div class="fmeta-label">Trend Direction</div>
+        <div class="fmeta-val" id="fm-trend">—</div>
+        <div class="fmeta-chg">Next 30 days</div>
+      </div>
+      <div class="fmeta-card">
+        <div class="fmeta-label">Model Confidence</div>
+        <div class="fmeta-val" id="fm-conf">—</div>
+        <div class="confidence-bar-wrap"><div class="confidence-bar" id="conf-bar"></div></div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <h2 class="chart-title">30-Day Ensemble Forecast with 95% CI</h2>
+        <div class="model-legend">
+          <span class="legend-dot" style="background:#f97316"></span> Ensemble
+          <span class="legend-dot" style="background:#22d3ee"></span> ARIMA
+          <span class="legend-dot" style="background:#a78bfa"></span> Seasonal
+          <span class="legend-dot" style="background:#4ade80"></span> GBM
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="forecast-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Model Metrics Table -->
+    <div class="metrics-card" id="metrics-card">
+      <h3 class="metrics-title">📊 Backtest Performance (Walk-Forward Validation)</h3>
+      <table class="metrics-table" id="metrics-table">
+        <thead><tr><th>Model</th><th>MAPE</th><th>Top Feature</th><th>Weight</th></tr></thead>
+        <tbody id="metrics-body">
+          <tr><td colspan="4">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══ FUNDAMENTALS ═══════════════════════════════════════════════════════ -->
+  <section class="section" id="fundamentals">
+    <div class="section-header">
+      <h2 class="section-title">Supply & Demand Fundamentals</h2>
+      <span class="section-subtitle">ICO/USDA World Markets & Trade proxy · 2025/26 Crop Year</span>
+    </div>
+
+    <div class="fundamentals-grid" id="fundamentals-grid">
+      <div class="fund-card">
+        <div class="fund-label">Total Production</div>
+        <div class="fund-val" id="fund-prod">—</div>
+        <div class="fund-unit">Million 60-kg bags</div>
+      </div>
+      <div class="fund-card">
+        <div class="fund-label">Total Consumption</div>
+        <div class="fund-val" id="fund-cons">—</div>
+        <div class="fund-unit">Million 60-kg bags</div>
+      </div>
+      <div class="fund-card">
+        <div class="fund-label">Ending Stocks</div>
+        <div class="fund-val" id="fund-stock">—</div>
+        <div class="fund-unit">Million 60-kg bags</div>
+      </div>
+      <div class="fund-card" id="fund-balance-card">
+        <div class="fund-label">Market Balance</div>
+        <div class="fund-val" id="fund-balance">—</div>
+        <div class="fund-unit" id="fund-surplus">Surplus / Deficit</div>
+      </div>
+      <div class="fund-card">
+        <div class="fund-label">Stock-to-Use Ratio</div>
+        <div class="fund-val" id="fund-stu">—</div>
+        <div class="fund-unit">% (below 25% = tight)</div>
+      </div>
+      <div class="fund-card">
+        <div class="fund-label">Data Source</div>
+        <div class="fund-val" style="font-size:1rem">ICO/USDA</div>
+        <div class="fund-unit">Proxy estimate 2025/26</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <h2 class="chart-title">Production by Country (M bags)</h2>
+        <span class="chart-sub">2025/26 crop year estimate</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="production-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Related Markets -->
+    <div class="related-grid" id="related-grid">
+      <div class="rel-card" id="rel-dxy">
+        <div class="rel-label">🇺🇸 USD Index (DXY)</div>
+        <div class="rel-val">—</div>
+        <div class="rel-chg">—</div>
+        <div class="rel-note">Strong USD → lower commodity prices</div>
+      </div>
+      <div class="rel-card" id="rel-crude">
+        <div class="rel-label">🛢️ Crude Oil</div>
+        <div class="rel-val">—</div>
+        <div class="rel-chg">—</div>
+        <div class="rel-note">Affects freight & fertiliser costs</div>
+      </div>
+      <div class="rel-card" id="rel-sugar">
+        <div class="rel-label">🍬 Sugar (SB=F)</div>
+        <div class="rel-val">—</div>
+        <div class="rel-chg">—</div>
+        <div class="rel-note">Competing crop for Brazilian land</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ TECHNICALS ════════════════════════════════════════════════════════ -->
+  <section class="section" id="indicators">
+    <div class="section-header">
+      <h2 class="section-title">Technical Indicators</h2>
+      <span class="section-subtitle">RSI-14 · MACD · Bollinger Bands · MA Stack</span>
+    </div>
+    <div class="indicators-grid">
+      <div class="chart-card">
+        <div class="chart-header"><h2 class="chart-title">RSI-14 Oscillator</h2></div>
+        <div class="chart-wrap rsi-wrap"><canvas id="rsi-chart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h2 class="chart-title">MACD Histogram</h2></div>
+        <div class="chart-wrap rsi-wrap"><canvas id="macd-chart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ WEATHER ═══════════════════════════════════════════════════════════ -->
+  <section class="section" id="weather">
+    <div class="section-header">
+      <h2 class="section-title">Weather Intelligence</h2>
+      <span class="section-subtitle">Crop stress index · 6 major growing regions · Open-Meteo API</span>
+    </div>
+    <div class="weather-grid" id="weather-grid"></div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <h2 class="chart-title">Precipitation Trends (90-day)</h2>
+        <span class="chart-sub">Rainfall deficit = supply shock risk ↑</span>
+      </div>
+      <div class="chart-wrap"><canvas id="weather-chart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ══ SENTIMENT ═════════════════════════════════════════════════════════ -->
+  <section class="section" id="sentiment">
+    <div class="section-header">
+      <h2 class="section-title">News Sentiment Analysis</h2>
+      <span class="section-subtitle">NLP polarity scoring · TextBlob · Reuters / ICO / USDA sources</span>
+    </div>
+    <div class="sentiment-layout">
+      <div class="sentiment-gauge-wrap">
+        <canvas id="sentiment-gauge"></canvas>
+        <div class="gauge-label" id="gauge-label">—</div>
+        <div class="gauge-score" id="gauge-score">—</div>
+        <div class="gauge-counts" id="gauge-counts">—</div>
+      </div>
+      <div class="news-feed" id="news-feed"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <h2 class="chart-title">Export Volume by Country</h2>
+        <span class="chart-sub">Thousand 60-kg bags · Latest monthly estimate</span>
+      </div>
+      <div class="chart-wrap trade-wrap"><canvas id="trade-chart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ══ RECOMMENDATION ════════════════════════════════════════════════════ -->
+  <section class="section" id="recommendation">
+    <div class="section-header">
+      <h2 class="section-title">AI Trading Signal</h2>
+      <span class="section-subtitle">Composite: GBM Forecast + Technicals + Sentiment + Supply-Demand</span>
+    </div>
+    <div class="rec-card" id="rec-card">
+      <div class="rec-header">
+        <div class="rec-badge" id="rec-badge">—</div>
+        <div class="rec-right">
+          <div class="rec-confidence" id="rec-confidence">Confidence: —</div>
+          <div class="rec-mape" id="rec-mape">Model MAPE: —</div>
+        </div>
+      </div>
+      <div class="rec-body">
+        <p class="rec-advice" id="rec-advice">Loading recommendation…</p>
+        <div class="rec-reasons" id="rec-reasons"></div>
+        <div class="rec-grid">
+          <div class="rec-item"><span class="rec-label">7-Day Change</span><span class="rec-val" id="rec-7d">—</span></div>
+          <div class="rec-item"><span class="rec-label">30-Day Change</span><span class="rec-val" id="rec-30d">—</span></div>
+          <div class="rec-item"><span class="rec-label">Best Buy Window</span><span class="rec-val" id="rec-buy">—</span></div>
+          <div class="rec-item"><span class="rec-label">Best Sell Window</span><span class="rec-val" id="rec-sell">—</span></div>
+          <div class="rec-item"><span class="rec-label">Risk Level</span><span class="rec-val" id="rec-risk">—</span></div>
+          <div class="rec-item"><span class="rec-label">Composite Score</span><span class="rec-val" id="rec-score">—</span></div>
+        </div>
+      </div>
+      <div class="rec-disclaimer">
+        ⚠️ Educational AI signal only. Not financial advice. Always verify with licensed advisors.
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><h2 class="chart-title">Signal Composition Radar</h2></div>
+      <div class="chart-wrap radar-wrap"><canvas id="radar-chart"></canvas></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loader-content">
+    <div class="coffee-loader">
+      <div class="steam s1"></div><div class="steam s2"></div><div class="steam s3"></div>
+      <div class="cup">☕</div>
+    </div>
+    <p class="loader-text">Brewing market intelligence…</p>
+    <p class="loader-sub" id="loader-sub">Connecting to data sources</p>
+    <div class="loader-sources">
+      <span>yfinance KC=F</span><span>Open-Meteo</span>
+      <span>ExchangeRate API</span><span>SQLite DB</span><span>GBM Engine</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/main.js"></script>
+</body>
+</html>

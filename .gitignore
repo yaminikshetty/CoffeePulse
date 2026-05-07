@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+
+# Virtual Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# SQLite database (auto-generated, not committed)
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+
+# Trained model files (large binaries, auto-generated)
+backend/models/*.pkl
+backend/models/*.keras
+backend/models/*.h5
+
+# IDE / OS
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# TensorFlow / Keras cache
+.keras/
